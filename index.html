@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apex Desk">
+<title>Apex Desk</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --ink: #1B2430;
+    --ink-2: #2B3644;
+    --steel: #5B6877;
+    --line: #DADFE5;
+    --paper: #F4F5F7;
+    --card: #FFFFFF;
+    --amber: #F2A900;
+    --amber-ink: #5A3D00;
+    --ok: #1F7A4D;
+    --err: #B3261E;
+    --bar-h: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #12171E;
+      --card: #1B2430;
+      --line: #2E3947;
+      --steel: #9AA6B4;
+      --ink: #EEF1F4;
+      --ink-2: #D5DBE2;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Barlow", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  #app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* ---------- Top bar ---------- */
+  .top {
+    flex: none;
+    background: #1B2430;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    min-height: 56px;
+  }
+  .top h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: .2px; flex: 1; }
+  .top .mark { width: 28px; height: 28px; flex: none; }
+  .icon-btn {
+    background: rgba(255,255,255,.1);
+    border: 0; color: #fff;
+    width: 40px; height: 40px; border-radius: 12px;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .icon-btn:active { background: rgba(255,255,255,.22); }
+  .icon-btn:focus-visible, .tab:focus-visible, .tile:focus-visible, .btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .icon-btn[hidden] { display: none; }
+
+  /* ---------- Views ---------- */
+  main { flex: 1; position: relative; min-height: 0; }
+  .view { position: absolute; inset: 0; display: none; }
+  .view.active { display: block; }
+
+  /* Home */
+  #home { overflow-y: auto; padding: 20px 16px 24px; }
+  .hello { margin: 4px 2px 18px; }
+  .hello p { margin: 0; color: var(--steel); font-size: 15px; }
+  .hello h2 { margin: 2px 0 0; font-size: 26px; font-weight: 600; line-height: 1.15; }
+  .tiles { display: grid; gap: 14px; }
+  .tile {
+    display: grid; grid-template-columns: 56px 1fr; gap: 16px; align-items: center;
+    text-align: left; width: 100%;
+    background: var(--card); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 20px 18px; cursor: pointer; font: inherit;
+    box-shadow: 0 1px 0 rgba(27,36,48,.04);
+  }
+  .tile:active { transform: scale(.985); }
+  .tile .ico {
+    width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center;
+    background: #1B2430; color: var(--amber);
+  }
+  .tile.out .ico { background: var(--amber); color: #1B2430; }
+  .tile b { display: block; font-size: 20px; font-weight: 600; }
+  .tile span { display: block; margin-top: 3px; color: var(--steel); font-size: 14.5px; line-height: 1.35; }
+  .foot-note { margin: 22px 4px 0; font-size: 13px; color: var(--steel); line-height: 1.5; }
+
+  /* Frames */
+  .frame-wrap { position: absolute; inset: 0; background: #fff; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  .loader {
+    position: absolute; inset: 0; background: var(--paper);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 24px; text-align: center; transition: opacity .2s;
+  }
+  .loader.done { opacity: 0; pointer-events: none; }
+  .spin {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 4px solid var(--line); border-top-color: var(--amber);
+    animation: sp .8s linear infinite;
+  }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+  .loader p { margin: 0; color: var(--steel); font-size: 15px; }
+  .slow { display: none; max-width: 300px; }
+  .slow.show { display: block; }
+  .slow p { color: var(--ink); margin-bottom: 12px; }
+  .btn {
+    display: inline-block; text-decoration: none; border: 0; cursor: pointer;
+    background: var(--amber); color: #1B2430; font: inherit; font-weight: 600;
+    padding: 12px 20px; border-radius: 12px; font-size: 16px;
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); margin-left: 8px; }
+
+  /* Settings */
+  #settings { overflow-y: auto; padding: 20px 16px 28px; }
+  #settings h2 { margin: 4px 2px 6px; font-size: 24px; font-weight: 600; }
+  #settings .sub { margin: 0 2px 20px; color: var(--steel); font-size: 15px; line-height: 1.45; }
+  .field { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+  .field textarea {
+    width: 100%; min-height: 92px; resize: vertical; font: inherit; font-size: 14px; line-height: 1.4;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; word-break: break-all;
+  }
+  .field textarea:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+  .field .msg { min-height: 18px; margin: 6px 2px 0; font-size: 13.5px; color: var(--err); }
+  .field .row { display: flex; gap: 8px; margin-top: 6px; }
+  .field .mini { background: transparent; border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  .actions .btn { flex: 1 1 140px; text-align: center; }
+  .actions .btn.ghost { margin-left: 0; }
+  #saved { color: var(--ok); font-weight: 600; font-size: 15px; margin: 12px 2px 0; min-height: 20px; }
+
+  /* ---------- Bottom tabs ---------- */
+  nav {
+    flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--card); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .tab {
+    background: none; border: 0; font: inherit; color: var(--steel); cursor: pointer;
+    height: var(--bar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 13px; font-weight: 500; position: relative;
+  }
+  .tab svg { width: 24px; height: 24px; }
+  .tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+  .tab[aria-selected="true"]::before {
+    content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; background: var(--amber); border-radius: 0 0 3px 3px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M26 76 L50 24 L74 76 Z" fill="none" stroke="#F2A900" stroke-width="9" stroke-linejoin="round"/></svg>
+    <h1 id="title">Apex Desk</h1>
+    <button class="icon-btn" id="reload" hidden aria-label="Reload this page">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <a class="icon-btn" id="external" hidden aria-label="Open in browser" target="_blank" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+  </header>
+
+  <main>
+    <section class="view active" id="home" aria-label="Home">
+      <div class="hello">
+        <p>Apex Luminaires</p>
+        <h2>What do you need today?</h2>
+      </div>
+      <div class="tiles">
+        <button class="tile" data-go="ot">
+          <div class="ico">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </div>
+          <div><b>OT Request</b><span>Request overtime and track approval from your HOD.</span></div>
+        </button>
+        <button class="tile out" data-go="out">
+          <div class="ico">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg>
+          </div>
+          <div><b>Out Pass</b><span>Get a gate pass to leave the premises during work hours.</span></div>
+        </button>
+      </div>
+      <p class="foot-note">Both forms open inside this app. If a page does not load, tap the arrow icon at the top to open it in your browser.</p>
+    </section>
+
+    <section class="view" id="ot" aria-label="OT Request">
+      <div class="frame-wrap"></div>
+    </section>
+    <section class="view" id="out" aria-label="Out Pass">
+      <div class="frame-wrap"></div>
+    </section>
+    <section class="view" id="settings" aria-label="Settings">
+      <h2>Settings</h2>
+      <p class="sub">Change the link behind each tab. Paste the new web app link from Google Apps Script (Deploy → Manage deployments) and save.</p>
+      <div class="field">
+        <label for="url-ot">OT Request link</label>
+        <textarea id="url-ot" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <div class="msg" id="msg-ot" role="alert"></div>
+        <div class="row"><button class="mini" type="button" data-paste="ot">Paste</button><button class="mini" type="button" data-test="ot">Test link</button></div>
+      </div>
+      <div class="field">
+        <label for="url-out">Out Pass link</label>
+        <textarea id="url-out" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <div class="msg" id="msg-out" role="alert"></div>
+        <div class="row"><button class="mini" type="button" data-paste="out">Paste</button><button class="mini" type="button" data-test="out">Test link</button></div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="save">Save links</button>
+        <button class="btn ghost" type="button" id="reset">Restore original links</button>
+      </div>
+      <div id="saved" role="status"></div>
+    </section>
+  </main>
+
+  <nav role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-go="home" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg>Home
+    </button>
+    <button class="tab" role="tab" data-go="ot" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>OT Request
+    </button>
+    <button class="tab" role="tab" data-go="out" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg>Out Pass
+    </button>
+    <button class="tab" role="tab" data-go="settings" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings
+    </button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var DEFAULTS = {
+    ot:  "https://script.google.com/macros/s/AKfycbwNSu6SO95jihnCDmwA4AvuwSYf-_q2F8cS3nqjulvL1LzwK3MBBBf2xQwaesQ34EYc/exec",
+    out: "https://script.google.com/macros/s/AKfycbzWpBV1XDfnBrENdvTJf1d88vMKRs5iW1bxJfUItGl0UqLtDrhzsq80vX4YFLjS15YT/exec"
+  };
+  var SYSTEMS = {
+    ot:  { title: "OT Request", url: DEFAULTS.ot },
+    out: { title: "Out Pass",   url: DEFAULTS.out }
+  };
+  function storedUrl(k) { try { return localStorage.getItem("apexdesk:url:" + k); } catch (e) { return null; } }
+  function validUrl(u) { return /^https:\/\/[^\s]+$/i.test(u); }
+  ["ot", "out"].forEach(function (k) { var u = storedUrl(k); if (u && validUrl(u)) SYSTEMS[k].url = u; });
+  var current = "home";
+  var loaded = {};
+  var timers = {};
+
+  var titleEl = document.getElementById("title");
+  var reloadBtn = document.getElementById("reload");
+  var extBtn = document.getElementById("external");
+
+  function buildFrame(key) {
+    var wrap = document.querySelector("#" + key + " .frame-wrap");
+    wrap.innerHTML = "";
+    var f = document.createElement("iframe");
+    f.title = SYSTEMS[key].title;
+    f.setAttribute("allow", "camera; microphone; geolocation; clipboard-write");
+    f.src = SYSTEMS[key].url;
+
+    var ld = document.createElement("div");
+    ld.className = "loader";
+    ld.innerHTML =
+      '<div class="spin" role="status" aria-label="Loading"></div>' +
+      '<p>Loading ' + SYSTEMS[key].title + '…</p>' +
+      '<div class="slow"><p>This is taking longer than usual. If the page stays blank, open it in your browser.</p>' +
+      '<a class="btn" target="_blank" rel="noopener" href="' + SYSTEMS[key].url + '">Open in browser</a>' +
+      '<button class="btn ghost" type="button">Try again</button></div>';
+    ld.querySelector(".ghost").addEventListener("click", function () { buildFrame(key); });
+
+    f.addEventListener("load", function () {
+      clearTimeout(timers[key]);
+      ld.classList.add("done");
+    });
+    wrap.appendChild(f);
+    wrap.appendChild(ld);
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(function () {
+      ld.querySelector(".slow").classList.add("show");
+    }, 12000);
+    loaded[key] = true;
+  }
+
+  function go(key) {
+    if (key !== "home" && key !== "settings" && !SYSTEMS[key]) key = "home";
+    current = key;
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("active", v.id === key); });
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", String(t.dataset.go === key)); });
+    if (key === "home" || key === "settings") {
+      titleEl.textContent = key === "home" ? "Apex Desk" : "Settings";
+      if (key === "settings") fillSettings();
+      reloadBtn.hidden = true; extBtn.hidden = true;
+    } else {
+      titleEl.textContent = SYSTEMS[key].title;
+      reloadBtn.hidden = false; extBtn.hidden = false;
+      extBtn.href = SYSTEMS[key].url;
+      if (!loaded[key]) buildFrame(key);
+    }
+    try { localStorage.setItem("apexdesk:last", key); } catch (e) {}
+    if (location.hash !== "#" + key) { try { history.replaceState(null, "", "#" + key); } catch (e) {} }
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-go]");
+    if (el) go(el.dataset.go);
+  });
+  var inputs = { ot: document.getElementById("url-ot"), out: document.getElementById("url-out") };
+  var msgs = { ot: document.getElementById("msg-ot"), out: document.getElementById("msg-out") };
+  var savedEl = document.getElementById("saved");
+  function fillSettings() {
+    inputs.ot.value = SYSTEMS.ot.url; inputs.out.value = SYSTEMS.out.url;
+    msgs.ot.textContent = ""; msgs.out.textContent = ""; savedEl.textContent = "";
+  }
+  function apply(k, url) {
+    if (SYSTEMS[k].url === url) return;
+    SYSTEMS[k].url = url;
+    try { localStorage.setItem("apexdesk:url:" + k, url); } catch (e) {}
+    loaded[k] = false;
+    document.querySelector("#" + k + " .frame-wrap").innerHTML = "";
+  }
+  document.getElementById("save").addEventListener("click", function () {
+    var ok = true, vals = {};
+    ["ot", "out"].forEach(function (k) {
+      var v = inputs[k].value.trim();
+      if (!validUrl(v)) { msgs[k].textContent = "Enter a full link that starts with https://"; ok = false; }
+      else { msgs[k].textContent = ""; vals[k] = v; }
+    });
+    if (!ok) { savedEl.textContent = ""; return; }
+    apply("ot", vals.ot); apply("out", vals.out);
+    savedEl.textContent = "Links saved.";
+  });
+  document.getElementById("reset").addEventListener("click", function () {
+    inputs.ot.value = DEFAULTS.ot; inputs.out.value = DEFAULTS.out;
+    msgs.ot.textContent = ""; msgs.out.textContent = "";
+    apply("ot", DEFAULTS.ot); apply("out", DEFAULTS.out);
+    try { localStorage.removeItem("apexdesk:url:ot"); localStorage.removeItem("apexdesk:url:out"); } catch (e) {}
+    savedEl.textContent = "Original links restored.";
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-test]");
+    if (t) {
+      var k = t.dataset.test, v = inputs[k].value.trim();
+      if (!validUrl(v)) { msgs[k].textContent = "Enter a full link that starts with https://"; return; }
+      msgs[k].textContent = ""; window.open(v, "_blank", "noopener");
+    }
+    var p = e.target.closest("[data-paste]");
+    if (p) {
+      var key = p.dataset.paste;
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (txt) { inputs[key].value = txt.trim(); }).catch(function () {
+          msgs[key].textContent = "Paste is blocked here. Press and hold in the box to paste.";
+        });
+      } else { msgs[key].textContent = "Press and hold in the box to paste."; }
+    }
+  });
+  reloadBtn.addEventListener("click", function () { if (SYSTEMS[current]) buildFrame(current); });
+  window.addEventListener("hashchange", function () { go(location.hash.replace("#", "") || "home"); });
+
+  var start = location.hash.replace("#", "");
+  if (!start) { try { start = localStorage.getItem("apexdesk:last") || "home"; } catch (e) { start = "home"; } }
+  go(start);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
